@@ -16,6 +16,8 @@ use App\Models\EmployeeAttendance;
 use App\Models\HolidayMaster;
 use App\Models\VehicleMaster;
 use App\Models\SiteAssignEmployee;
+use App\Models\ConstructionSiteMaster;
+use App\Models\SiteStatus;
 
 class EmployeeAuthController extends Controller
 {
@@ -288,6 +290,10 @@ class EmployeeAuthController extends Controller
             ], 401);
         }
         $roleFlags = $this->employeeRoleFlags($employee->employee_id);
+        
+        $assignedVehicles = $this->assignedVehicles($employee->employee_id);
+        $siteAssignedVehicles = $this->siteAssignedVehicles($employee->employee_id);
+        $assignedVehicle = $assignedVehicles[0] ?? $this->firstSiteAssignedVehicle($siteAssignedVehicles);
 
         return response()->json([
             'status' => true,
@@ -303,6 +309,7 @@ class EmployeeAuthController extends Controller
                 ? asset('/profile/' . $employee->profile_image)
                 : null,
                 'created_at'      => $employee->created_at,
+                'assigned_vehicles' => $assignedVehicles,
             ]
         ]);
     }
@@ -364,6 +371,224 @@ class EmployeeAuthController extends Controller
             'profile_image_url' => !empty($employee->profile_image)
                 ? asset('/profile/' . $employee->profile_image)
                 : null
+        ]);
+    }
+    
+    public function siteDetail(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'site_id' => 'required|integer|exists:construction_site_master,site_id',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $employee = auth()->guard('api')->user();
+
+        if (!$employee) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Unauthorised'
+            ], 401);
+        }
+
+        $siteId = $request->site_id;
+
+        // Get site details
+        $site = ConstructionSiteMaster::with('siteStatus')
+            ->where('site_id', $siteId)
+            ->where('isDelete', 0)
+            ->first();
+
+        if (!$site) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Site not found'
+            ], 404);
+        }
+
+        // Get all assigned employees with their details
+        $assignedEmployees = DB::table('site_assign_employees as sae')
+            ->leftJoin('employee_master as em', 'em.employee_id', '=', 'sae.site_emp_id')
+            ->where('sae.site_id', $siteId)
+            ->where('sae.isDelete', 0)
+            ->where('sae.iStatus', 1)
+            ->where('em.isDelete', 0)
+            ->orderBy('sae.is_site_manager', 'desc')
+            ->orderBy('em.employee_name', 'asc')
+            ->get([
+                'sae.assign_id',
+                'sae.site_emp_id as employee_id',
+                'em.employee_name',
+                'em.employee_phone',
+                'em.employee_email',
+                'em.profile_image',
+                'sae.is_site_manager',
+            ])
+            ->map(function ($emp) {
+                return [
+                    'assign_id' => $emp->assign_id,
+                    'employee_id' => $emp->employee_id,
+                    'employee_name' => $emp->employee_name,
+                    'employee_phone' => $emp->employee_phone,
+                    'employee_email' => $emp->employee_email,
+                    'is_site_manager' => $emp->is_site_manager,
+                    'role' => $emp->is_site_manager == 1 ? 'Manager' : 'Employee',
+                    'profile_image_url' => !empty($emp->profile_image)
+                        ? asset('/profile/' . $emp->profile_image)
+                        : null,
+                ];
+            })
+            ->values()
+            ->toArray();
+
+        // Separate managers and employees
+        return response()->json([
+            'status' => true,
+            'message' => 'Site details fetched successfully',
+            'data' => [
+                'site_details' => [
+                    'site_id' => $site->site_id,
+                    'site_name' => $site->site_name,
+                    'site_address' => $site->site_address,
+                    'site_pincode' => $site->site_pincode,
+                    'site_radious_distance' => $site->site_radious_distance,
+                    'latitude' => $site->latitude,
+                    'longitude' => $site->longitude,
+                    'site_status_id' => $site->site_status_id,
+                    'site_status_name' => $site->siteStatus->status_name ?? null,
+                    'iStatus' => $site->iStatus,
+                    'created_at' => $site->created_at,
+                    'updated_at' => $site->updated_at,
+                ],
+                'assigned_employees' => $assignedEmployees,
+                'total_employees' => count($assignedEmployees),
+            ]
+        ]);
+    }
+    
+    public function employeeSiteHistory(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'employee_id' => 'required|integer',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $employee = auth()->guard('api')->user();
+
+        if (!$employee) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Unauthorised'
+            ], 401);
+        }
+
+        $employeeId = $request->employee_id;
+
+        // Get employee details
+        $employeeDetails = EmployeeMaster::where('employee_id', $employeeId)
+            ->where('isDelete', 0)
+            ->first();
+
+        if (!$employeeDetails) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Employee not found'
+            ], 404);
+        }
+
+        // Get all site assignments for the employee
+        $siteAssignments = DB::table('site_assign_employees as sae')
+            ->leftJoin('construction_site_master as csm', 'csm.site_id', '=', 'sae.site_id')
+            ->leftJoin('site_status as ss', 'ss.site_status_id', '=', 'csm.site_status_id')
+            ->where('sae.site_emp_id', $employeeId)
+            ->where('sae.isDelete', 0)
+            ->orderBy('csm.site_status_id', 'asc')
+            ->orderBy('csm.created_at', 'desc')
+            ->get([
+                'sae.assign_id',
+                'sae.site_id',
+                'csm.site_name',
+                'csm.site_address',
+                'csm.site_pincode',
+                'csm.latitude',
+                'csm.longitude',
+                'csm.site_radious_distance',
+                'csm.site_status_id',
+                'ss.site_status as site_status_name',
+                'sae.is_site_manager',
+                'sae.iStatus as assignment_status',
+                'csm.iStatus as site_status',
+                'csm.created_at',
+                'csm.updated_at',
+            ])
+            ->map(function ($site) {
+                // Site status logic based on actual DB values:
+                // 1 = On going Site, 2 = Pending Site, 3 = Pause Site, 4 = Completed site
+                $isCompleted = $site->site_status_id == 4;
+                $isPaused = $site->site_status_id == 3;
+                $isPending = $site->site_status_id == 2;
+                $isOngoing = $site->site_status_id == 1;
+                
+                return [
+                    'assign_id' => $site->assign_id,
+                    'site_id' => $site->site_id,
+                    'site_name' => $site->site_name,
+                    'site_address' => $site->site_address,
+                    'site_pincode' => $site->site_pincode,
+                    'latitude' => $site->latitude,
+                    'longitude' => $site->longitude,
+                    'site_radious_distance' => $site->site_radious_distance,
+                    'site_status_id' => $site->site_status_id,
+                    'site_status_name' => $site->site_status_name,
+                    'is_site_manager' => $site->is_site_manager,
+                    'role' => $site->is_site_manager == 1 ? 'Manager' : 'Employee',
+                    'assignment_active' => $site->assignment_status == 1,
+                    'site_active' => $site->site_status == 1,
+                    'created_at' => $site->created_at,
+                    'updated_at' => $site->updated_at,
+                ];
+            })
+            ->values()
+            ->toArray();
+
+        // Separate sites by status
+        $ongoingSites = array_filter($siteAssignments, function ($site) {
+            return in_array($site['site_status_id'], [1, 2, 3]); // Ongoing, Pending, Paused
+        });
+
+        $completedSites = array_filter($siteAssignments, function ($site) {
+            return $site['site_status_id'] == 4; // Completed
+        });
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Employee site history fetched successfully',
+            'data' => [
+                'employee_id' => $employeeId,
+                'employee_name' => $employeeDetails->employee_name,
+                'employee_phone' => $employeeDetails->employee_phone,
+                'employee_email' => $employeeDetails->employee_email,
+                'profile_image_url' => !empty($employeeDetails->profile_image)
+                    ? asset('/profile/' . $employeeDetails->profile_image)
+                    : null,
+                'all_sites' => $siteAssignments,
+                //'ongoing_sites' => array_values($ongoingSites),
+                //'completed_sites' => array_values($completedSites),
+                'total_sites' => count($siteAssignments),
+                //'total_ongoing' => count($ongoingSites),
+                //'total_completed' => count($completedSites),
+            ]
         ]);
     }
 

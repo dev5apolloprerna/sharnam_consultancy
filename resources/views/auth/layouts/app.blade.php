@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 
-@include('auth.includes.head')
+<head>
+    @include('auth.includes.head')
+</head>
 
 <body>
-    <div class="auth-page-wrapper" style="overflow: hidden;">
-        @yield('content')
-    </div>
+    @yield('content')
     @include('auth.includes.scripts')
 </body>
 

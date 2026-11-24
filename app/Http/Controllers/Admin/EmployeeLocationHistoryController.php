@@ -12,6 +12,7 @@ class EmployeeLocationHistoryController extends Controller
     public function index(Request $request)
     {
         $employees = EmployeeMaster::where('isDelete', 0)
+            ->where('iStatus', 1)
             ->orderBy('employee_name')
             ->get(['employee_id', 'employee_name']);
 

@@ -83,4 +83,9 @@ class EmployeeMaster extends Authenticatable implements JWTSubject
     {
         return $this->hasMany(EmployeeNotification::class, 'employee_id', 'employee_id');
     }
+    public function vehicle()
+    {
+        return $this->hasOne(VehicleMaster::class, 'employee_id', 'employee_id')
+            ->where('isDelete', 0);
+    }
 }

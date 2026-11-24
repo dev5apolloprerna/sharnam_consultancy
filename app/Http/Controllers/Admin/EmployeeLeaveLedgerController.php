@@ -28,7 +28,7 @@ class EmployeeLeaveLedgerController extends Controller
         'leave:emp_leave_id,leave_date,leave_type,status'
             )
             ->when($selectedEmployeeId, fn ($query) => $query->where('employee_id', $selectedEmployeeId))
-            ->orderBy('from_date', 'desc')
+            //->orderBy('from_date', 'desc')
             ->orderByDesc('leave_ledger_id')
             ->limit(100)
             ->get();

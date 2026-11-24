@@ -151,17 +151,17 @@
                             <i class="fas fa-trash"></i>
                           </a>
 
-                          <a href="{{ url('/admin/construction-site/' . $site->site_id . '/employee-accessories') }}"
-                             class="text-success" title="Assign">
-                            <i class="fas fa-users-cog"></i>
-                          </a>
+                          <!--<a href="{{ url('/admin/construction-site/' . $site->site_id . '/employee-accessories') }}"-->
+                          <!--   class="text-success" title="Assign">-->
+                          <!--  <i class="fas fa-users-cog"></i>-->
+                          <!--</a>-->
                           
                          <a href="javascript:void(0);" class="text-warning assignEmployeeBtn" data-id="{{ $site->site_id }}" data-name="{{ $site->site_name }}"><i class="fas fa-user-plus"></i></a>
 
-                         <a href="{{ url('/admin/construction-site/' . $site->site_id . '/employee-vehicle') }}"
-                             class="text-success" title="Assign">
-                            <i class="fas fa-car"></i>
-                          </a>
+                         <!--<a href="{{ url('/admin/construction-site/' . $site->site_id . '/employee-vehicle') }}"-->
+                         <!--    class="text-success" title="Assign">-->
+                         <!--   <i class="fas fa-car"></i>-->
+                         <!-- </a>-->
 
                         </td>
                       </tr>
@@ -174,7 +174,7 @@
                 </table>
 
                 <div class="d-flex justify-content-center mt-3">
-                  {{ $sites->links() }}
+                   {{ $sites->appends(['site_name' => request('site_name'), 'site_status_id' => request('site_status_id')])->links() }}
                 </div>
 
             </div>

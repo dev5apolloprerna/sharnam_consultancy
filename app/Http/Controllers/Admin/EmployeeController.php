@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\EmployeeMaster;
 use App\Models\VehicleMaster;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 
 class EmployeeController extends Controller
 {
@@ -246,6 +247,43 @@ class EmployeeController extends Controller
             'success' => true,
             'message' => 'Resignation details saved successfully.',
             'employee_status' => $employee->iStatus ? 'Active' : 'Inactive',
+        ]);
+    }
+    
+    public function getInventoryDetails($id)
+    {
+        $employee = EmployeeMaster::findOrFail($id);
+        
+        // Get vehicle assigned to this employee directly from DB
+        $vehicle = VehicleMaster::where('employee_id', $id)
+            ->where('isDelete', 0)
+            ->first();
+        
+        // Get construction site assignments
+        $siteAssignments = DB::table('construction_employee_vehicle as cev')
+            ->join('construction_site_master as csm', 'csm.site_id', '=', 'cev.construction_id')
+            ->leftJoin('vehicle_master as vm', 'vm.vehicle_id', '=', 'cev.vehicle_id')
+            ->where('cev.employee_id', $id)
+            ->where('cev.isDelete', 0)
+            ->select(
+                'csm.site_name',
+                'vm.vehicle_name',
+                'vm.vehicle_no',
+                'csm.site_address',
+                'csm.site_status_id'
+            )
+            ->get();
+        
+        return response()->json([
+            'employee' => [
+                'employee_id' => $employee->employee_id,
+                'employee_name' => $employee->employee_name,
+                'employee_phone' => $employee->employee_phone,
+                'employee_email' => $employee->employee_email,
+                'designation' => $employee->designation,
+            ],
+            'vehicle' => $vehicle,
+            'siteAssignments' => $siteAssignments
         ]);
     }
 

@@ -15,6 +15,22 @@ use Illuminate\Support\Facades\Validator;
 class EmployeeLeaveManagerController extends Controller
 {
     /**
+     * Format a date value as Y-m-d (no timezone shift).
+     */
+    private function formatDate($value)
+    {
+        return $value ? Carbon::parse($value)->format('Y-m-d') : null;
+    }
+
+    /**
+     * Format a datetime value as Y-m-d H:i:s in app timezone (no UTC "Z").
+     */
+    private function formatDateTime($value)
+    {
+        return $value ? Carbon::parse($value)->format('Y-m-d H:i:s') : null;
+    }
+
+    /**
      * Manager site-wise assigned employee leave list
      */
     public function managerEmployeeLeaveList(Request $request)
@@ -97,15 +113,15 @@ class EmployeeLeaveManagerController extends Controller
                 'employee_name'    => $row->employee_name,
                 'site_id'          => $row->site_id,
                 'is_site_manager'  => (int) $row->is_site_manager,
-                'leave_date'       => $row->leave_date,
+                'leave_date'       => $this->formatDate($row->leave_date),
                 'leave_type'       => $row->leave_type,
                 'comment'          => $row->comment,
                 'reason'           => $row->reason,
                 'status'           => $row->status ?: 'pending',
                 'status_text'      => ucfirst($row->status ?: 'pending'),
                 'approved_by'      => $row->approved_by,
-                'created_at'       => $row->created_at,
-                'updated_at'       => $row->updated_at,
+                'created_at'       => $this->formatDateTime($row->created_at),
+                'updated_at'       => $this->formatDateTime($row->updated_at),
             ];
         });
 
@@ -221,7 +237,7 @@ class EmployeeLeaveManagerController extends Controller
             'type' => 'leave_' . $leave->status,
             'emp_leave_id' => $leave->emp_leave_id,
             'status' => $leave->status,
-            'leave_date' => Carbon::parse($leave->leave_date)->toDateString(),
+            'leave_date' => $this->formatDate($leave->leave_date),
         ];
 
         DB::table('employee_notifications')->insert([
@@ -248,11 +264,12 @@ class EmployeeLeaveManagerController extends Controller
             'data' => [
                 'emp_leave_id' => $leave->emp_leave_id,
                 'employee_id'  => $leave->employee_id,
+                'leave_date'   => $this->formatDate($leave->leave_date),
                 'status'       => $leave->status,
                 'status_text'  => ucfirst($leave->status),
                 'reason'       => $leave->reason,
                 'approved_by'  => $leave->approved_by,
-                'updated_at'   => $leave->updated_at,
+                'updated_at'   => $this->formatDateTime($leave->updated_at),
             ],
         ]);
     }

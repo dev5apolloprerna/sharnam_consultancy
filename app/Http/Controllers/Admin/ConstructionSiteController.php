@@ -127,8 +127,9 @@ class ConstructionSiteController extends Controller
     public function employees($site_id)
 {
     $employees = EmployeeMaster::where('isDelete', 0)
-        ->orderBy('employee_name')
-        ->get(['employee_id', 'employee_name']);
+        ->where('iStatus', 1)
+         ->orderBy('employee_name', 'asc')
+        ->get(['employee_id', 'employee_name', 'iStatus']);
 
     $assignedRows = SiteAssignEmployee::where('site_id', $site_id)
         ->where('isDelete', 0)
@@ -472,7 +473,7 @@ private function isClosedSiteStatus($siteStatusId)
 private function removeSiteEmployeeAndVehicleAssignments($siteId)
 {
     // Remove assigned employees
-    DB::table('site_assign_employee')
+    DB::table('site_assign_employees')
         ->where('site_id', $siteId)
         ->update([
             'isDelete' => 1,

@@ -22,10 +22,21 @@ Route::fallback(function () {
      return view('errors.404');
 });
 
-Route::get('/login', function () {
+Route::get('/', function () {
     return redirect()->route('login');
 });
 
+
+
+Route::get('/clear-cache', function () {
+    Artisan::call('cache:clear');
+    Artisan::call('view:clear');
+    Artisan::call('route:clear');
+    Artisan::call('config:clear');
+    Artisan::call('optimize:clear');
+    
+    return 'Cache is cleared';
+});
 
 Auth::routes(['register' => false]);
 
@@ -64,7 +75,7 @@ Route::middleware('auth')->prefix('users')->name('users.')->group(function () {
 
 
 Route::prefix('admin')->name('admin.')->group(function () {
-    Route::post('construction-site/search', [ConstructionSiteController::class, 'search'])->name('construction-site.search');
+    Route::any('construction-site/search', [ConstructionSiteController::class, 'search'])->name('construction-site.search');
     Route::resource('construction-site', ConstructionSiteController::class);
     Route::post('construction-site/bulk-delete', [ConstructionSiteController::class, 'bulkDelete'])->name('construction-site.bulk-delete');
     Route::get('construction-site/{site_id}/employees', [ConstructionSiteController::class, 'employees']);
@@ -82,7 +93,7 @@ Route::post('construction-site/change-status', [ConstructionSiteController::clas
 
 Route::prefix('admin')->name('admin.')->group(function () {
     
-    Route::post('employee/search', [EmployeeController::class, 'search'])->name('employee.search');
+    Route::any('employee/search', [EmployeeController::class, 'search'])->name('employee.search');
 
     Route::resource('employee', EmployeeController::class);
     Route::post('employee/bulk-delete', [EmployeeController::class, 'bulkDelete'])->name('employee.bulk-delete');
@@ -92,6 +103,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('employee/{id}/vehicle', [EmployeeController::class, 'getVehicle']);
     Route::post('employee/vehicle/save', [EmployeeController::class, 'saveVehicle']);
     Route::post('employee/resign', [EmployeeController::class, 'resign'])->name('employee.resign');
+    Route::get('employee/{id}/inventory-details', [EmployeeController::class, 'getInventoryDetails'])->name('employee.inventory-details');
 
 
 });
@@ -141,6 +153,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth'])->group(function () 
     Route::get('employee-credit/create', [EmployeeCreditController::class, 'create'])->name('employee-credit.create');
     Route::post('employee-credit', [EmployeeCreditController::class, 'store'])->name('employee-credit.store');
     Route::post('employee-credit/expense-status', [EmployeeCreditController::class, 'updateExpenseStatus'])->name('employee-credit.expense-status');
+
+    
 });
 
 Route::middleware(['auth'])->prefix('admin')->group(function () {

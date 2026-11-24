@@ -17,8 +17,8 @@
  {
      public function index(Request $request)
      {
-         $selectedMonth = (int) ($request->salary_month ?: now()->month);
-         $selectedYear = (int) ($request->salary_year ?: now()->year);
+         $selectedMonth = (int) ($request->salary_month ?: now()->subMonth()->month);
+         $selectedYear = (int) ($request->salary_year ?: now()->subMonth()->year);
  
          $paidEmployeeIds = EmployeeSalaryPayment::where('salary_month', $selectedMonth)
              ->where('salary_year', $selectedYear)

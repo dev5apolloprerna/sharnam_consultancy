@@ -18,6 +18,8 @@ class EmployeeCreditController extends Controller
         $employees = EmployeeMaster::with(['siteAssignments.site'])
             ->select('employee_id', 'employee_name','member_id')
             ->orderBy('employee_name')
+            ->where('isDelete', 0)
+            ->where('iStatus', 1)
             ->get();
 
         $employeeSites = $employees->mapWithKeys(function ($employee) {
@@ -100,6 +102,7 @@ class EmployeeCreditController extends Controller
                 'comment'         => $comment,
                 'date'            => $date,
                 'enter_by'        => $enterBy,
+                'status'          =>'accepted',
             ]);
 
             DB::commit();
@@ -120,6 +123,8 @@ class EmployeeCreditController extends Controller
 
         $employees = EmployeeMaster::select('employee_id', 'employee_name','member_id')
             ->orderBy('employee_name')
+            ->where('isDelete', 0)
+            ->where('iStatus', 1)
             ->get();
 
         $ledgerQuery = EmployeeCreditDebitHistory::with(['employee', 'site', 'enteredBy', 'enteredByEmployee', 'approvedBy', 'approvedByUser'])

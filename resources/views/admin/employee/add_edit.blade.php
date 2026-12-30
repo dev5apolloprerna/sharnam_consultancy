@@ -45,7 +45,8 @@
                     </div>
                     <div class="col-md-6 mb-3">
                         <label class="form-label">Joining Date <span style="color:red;">*</span></label>
-                        <input type="date" name="joining_date" class="form-control" value="{{ old('joining_date', $employee->joining_date ?? '') }}">
+                        <input type="date" name="joining_date" class="form-control" value="{{ old('joining_date', isset($employee->joining_date) ? $employee->joining_date->format('Y-m-d') : '') }}">
+                        <!--<input type="date" name="joining_date" class="form-control" value="{{ old('joining_date', $employee->joining_date ?? '') }}">-->
                         @if($errors->has('joining_date'))<span class="text-danger">{{ $errors->first('joining_date') }}</span>@endif
                     </div>
                     

@@ -24,8 +24,8 @@ class VehicleController extends Controller
         }
 
         $vehicles = $query->orderBy('vehicle_id', 'desc')->paginate(10);
-        $employees = EmployeeMaster::orderBy('employee_name')->get();
-
+        $employees = EmployeeMaster::orderBy('employee_name')->where('iStatus', 1)->where('isDelete', 0)->get();
+        
         return view('admin.vehicle.index', compact('vehicles', 'employees'));
     }
 
@@ -35,17 +35,21 @@ class VehicleController extends Controller
             'vehicle_name' => 'required|max:200',
             'vehicle_no' => 'required|max:200',
             'employee_id' => 'required|integer',
+        ], [
+            'vehicle_name.required' => 'The title field is required.',
+            'vehicle_no.required' => 'The detail field is required.',
+            'employee_id.required' => 'The employee field is required.',
         ]);
 
         VehicleMaster::create($request->all());
 
-        return redirect()->back()->with('success', 'Vehicle added successfully.');
+        return redirect()->back()->with('success', 'Inventry added successfully.');
     }
 
     public function edit($id)
     {
         $vehicle = VehicleMaster::findOrFail($id);
-        $employees = EmployeeMaster::orderBy('employee_name')->get();
+        $employees = EmployeeMaster::orderBy('employee_name')->where('iStatus', 1)->where('isDelete', 0)->get();
 
         return response()->json([
             'vehicle' => $vehicle,
@@ -59,18 +63,22 @@ class VehicleController extends Controller
             'vehicle_name' => 'required|max:200',
             'vehicle_no' => 'required|max:200',
             'employee_id' => 'required|integer',
+        ], [
+            'vehicle_name.required' => 'The title field is required.',
+            'vehicle_no.required' => 'The detail field is required.',
+            'employee_id.required' => 'The employee field is required.',
         ]);
 
         $vehicle = VehicleMaster::findOrFail($id);
         $vehicle->update($request->all());
 
-        return redirect()->back()->with('success', 'Vehicle updated successfully.');
+        return redirect()->back()->with('success', 'Inventry updated successfully.');
     }
 
     public function destroy($id)
     {
         VehicleMaster::where('vehicle_id', $id)->delete();
-        return response()->json(['success' => true, 'message' => 'Vehicle deleted successfully.']);
+        return response()->json(['success' => true, 'message' => 'Inventry deleted successfully.']);
     }
 
     public function bulkDelete(Request $request)
@@ -79,6 +87,6 @@ class VehicleController extends Controller
             VehicleMaster::whereIn('vehicle_id', $request->ids)->delete();
         }
 
-        return response()->json(['success' => true, 'message' => 'Selected vehicles deleted successfully.']);
+        return response()->json(['success' => true, 'message' => 'Selected Inventry deleted successfully.']);
     }
 }

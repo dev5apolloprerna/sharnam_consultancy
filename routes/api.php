@@ -15,8 +15,11 @@ use App\Http\Controllers\Api\EmployeeLeaveManagerController;
 use App\Http\Controllers\Api\EmployeeSalaryApiController;
 use App\Http\Controllers\Api\HolidayController;
 use App\Http\Controllers\Api\EmployeeLeaveLedgerApiController;
+
+
 use App\Http\Controllers\Api\EmployeeManagerApprovalController;
 use App\Http\Controllers\Api\EmployeeNotificationController;
+
 /*
 |--------------------------------------------------------------------------
 | API Routes
@@ -31,7 +34,7 @@ use App\Http\Controllers\Api\EmployeeNotificationController;
 Route::post('employee/login', [EmployeeAuthController::class, 'login']);
     Route::post('employee/forgot-password', [EmployeePasswordController::class, 'forgot']);
 
-   Route::middleware('auth:api')->group(function () {
+Route::middleware('auth:api')->group(function () {
     Route::post('employee-profile', [EmployeeAuthController::class, 'profile']);
     Route::post('employee-profile/update', [EmployeeAuthController::class, 'updateProfile']);
     Route::post('employee/device-token/update', [EmployeeAuthController::class, 'updateDeviceToken']);
@@ -41,6 +44,8 @@ Route::post('employee/login', [EmployeeAuthController::class, 'login']);
     Route::match(['get', 'post'], 'employee/holidays', [HolidayController::class, 'index']);
     Route::match(['get', 'post'], 'manager/holidays', [HolidayController::class, 'index']);
     Route::post('employee/assign-vehicle-list', [EmployeeAuthController::class, 'assignedVehicleList']);
+    Route::post('employee/site-detail', [EmployeeAuthController::class, 'siteDetail']);
+    Route::post('employee/site-history', [EmployeeAuthController::class, 'employeeSiteHistory']);
 
 
 });
@@ -104,5 +109,6 @@ Route::middleware('auth:api')->group(function () {
     Route::post('manager/leaves/action', [EmployeeManagerApprovalController::class, 'leaveAction']);
 
     Route::match(['get', 'post'], 'manager/expenses/list', [EmployeeManagerApprovalController::class, 'expenseList']);
+
     Route::post('manager/expenses/action', [EmployeeManagerApprovalController::class, 'expenseAction']);
 });

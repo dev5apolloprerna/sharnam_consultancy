@@ -28,16 +28,16 @@
                         <li class="nav-item">
                             <a href="{{ route('admin.vehicle.index') }}" class="nav-link {{ request()->is('admin/vehicle*') ? 'active' : '' }}">
                                 <i class="nav-icon fas fa-car-side"></i>
-                                Vehicles
+                                Inventory
                             </a>
                         </li>
-                        <li class="nav-item">
-                            <a href="{{ route('accessories.index') }}"
-                               class="nav-link {{ request()->is('admin/accessories*') ? 'active' : '' }}">
-                                <i class="nav-icon fas fa-cogs"></i>
-                                Accessories
-                            </a>
-                        </li>
+                        <!--<li class="nav-item">-->
+                        <!--    <a href="{{ route('accessories.index') }}"-->
+                        <!--       class="nav-link {{ request()->is('admin/accessories*') ? 'active' : '' }}">-->
+                        <!--        <i class="nav-icon fas fa-cogs"></i>-->
+                        <!--        Accessories-->
+                        <!--    </a>-->
+                        <!--</li>-->
                          <li class="nav-item">
                           <a href="{{ route('admin.employee_leave.index') }}"
                              class="nav-link {{ request()->routeIs('admin.employee_leave.*') ? 'active' : '' }}">

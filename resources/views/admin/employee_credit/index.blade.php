@@ -125,7 +125,7 @@
             </table>
         </div>
         <div class="p-3">
-            {{ $rows->links() }}
+            {{ $rows->appends(['employee_id' => $qEmployee])->links() }}
         </div>
     </div>
 </div>

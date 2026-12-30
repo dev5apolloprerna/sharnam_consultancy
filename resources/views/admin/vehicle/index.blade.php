@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Vehicle Management')
+@section('title', 'Inventry Management')
 
 @section('content')
 @include('common.alert')
@@ -11,17 +11,17 @@
                 <!-- Left: Add New Vehicle -->
                 <div class="col-md-4">
                     <div class="card">
-                        <div class="card-header"><h5 class="card-title mb-0">Add Vehicle</h5></div>
+                        <div class="card-header"><h5 class="card-title mb-0">Add Inventory</h5></div>
                         <div class="card-body">
                             <form action="{{ route('admin.vehicle.store') }}" method="POST">
                                 @csrf
                                 <div class="mb-3">
-                                    <label class="form-label">Vehicle Name <span style="color:red;">*</span></label>
+                                    <label class="form-label">Title <span style="color:red;">*</span></label>
                                     <input type="text" name="vehicle_name" class="form-control" value="{{ old('vehicle_name') }}">
                                     @if($errors->has('vehicle_name'))<span class="text-danger">{{ $errors->first('vehicle_name') }}</span>@endif
                                 </div>
                                 <div class="mb-3">
-                                    <label class="form-label">Vehicle No <span style="color:red;">*</span></label>
+                                    <label class="form-label">Detail <span style="color:red;">*</span></label>
                                     <input type="text" name="vehicle_no" class="form-control" value="{{ old('vehicle_no') }}">
                                     @if($errors->has('vehicle_no'))<span class="text-danger">{{ $errors->first('vehicle_no') }}</span>@endif
                                 </div>
@@ -45,9 +45,9 @@
                 <div class="col-md-8">
                     <div class="card">
                         <div class="card-header">
-                            <h5 class="card-title mb-0">Vehicle List</h5>
+                            <h5 class="card-title mb-0">Inventory List</h5>
                             <form class="d-flex" method="GET">
-                                <input type="text" name="vehicle_no" value="{{ request('vehicle_no') }}" placeholder="Search Vehicle No" class="form-control me-2">
+                                <input type="text" name="vehicle_no" value="{{ request('vehicle_no') }}" placeholder="Search Detail" class="form-control me-2">
                                 <input type="text" name="employee_name" value="{{ request('employee_name') }}" placeholder="Search Employee Name" class="form-control me-2">
 
                                 <div class="d-flex justify-content-between">
@@ -62,10 +62,10 @@
                                 <thead>
                                     <tr>
                                         <th><input type="checkbox" id="checkAll"></th>
-                                        <th>Name</th>
-                                        <th>No</th>
+                                        <th>Title</th>
+                                        <th>Detail</th>
                                         <th>Employee</th>
-                                        <th>Status</th>
+                                        <!--<th>Status</th>-->
                                         <th>Action</th>
                                     </tr>
                                 </thead>
@@ -76,7 +76,7 @@
                                         <td>{{ $v->vehicle_name }}</td>
                                         <td>{{ $v->vehicle_no }}</td>
                                         <td>{{ $v->employee->employee_name ?? '' }}</td>
-                                        <td>{{ $v->iStatus ? 'Active' : 'Inactive' }}</td>
+                                        <!--<td>{{ $v->iStatus ? 'Active' : 'Inactive' }}</td>-->
                                         <td>
                                             <a href="javascript:void(0);" class="text-primary editRecord" data-id="{{ $v->vehicle_id }}"><i class="fas fa-edit"></i></a>
                                             <a href="javascript:void(0);" class="text-danger deleteRecord" data-id="{{ $v->vehicle_id }}"><i class="fas fa-trash"></i></a>
@@ -101,15 +101,15 @@
                     @csrf
                     @method('PUT')
                     <div class="modal-content">
-                        <div class="modal-header"><h5 class="modal-title">Edit Vehicle</h5></div>
+                        <div class="modal-header"><h5 class="modal-title">Edit Inventory</h5></div>
                         <div class="modal-body">
                             <input type="hidden" name="id" id="edit_id">
                             <div class="mb-3">
-                                <label class="form-label">Vehicle Name <span style="color:red;">*</span></label>
+                                <label class="form-label">Title <span style="color:red;">*</span></label>
                                 <input type="text" name="vehicle_name" id="edit_vehicle_name" class="form-control">
                             </div>
                             <div class="mb-3">
-                                <label class="form-label">Vehicle No <span style="color:red;">*</span></label>
+                                <label class="form-label">Detail <span style="color:red;">*</span></label>
                                 <input type="text" name="vehicle_no" id="edit_vehicle_no" class="form-control">
                             </div>
                             <div class="mb-3">

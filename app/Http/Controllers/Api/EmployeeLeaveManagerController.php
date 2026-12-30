@@ -51,12 +51,10 @@ class EmployeeLeaveManagerController extends Controller
 
         $loginEmployeeId = auth()->user()->employee_id ?? auth()->id();
 
-        $managerAssign = DB::table('site_assign_employees')
-            ->where('site_emp_id', $loginEmployeeId)
-            ->where('is_site_manager', 1)
-            ->first();
+        // Manager may handle more than one site, so take all active sites (not only the first)
+        $siteIds = $this->managerSiteIds((int) $loginEmployeeId);
 
-        if (!$managerAssign) {
+        if (empty($siteIds)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Only site manager can view employee leave list',
@@ -64,13 +62,27 @@ class EmployeeLeaveManagerController extends Controller
         }
 
         $manager = EmployeeMaster::where('employee_id', $loginEmployeeId)->first();
-        $siteId = $managerAssign->site_id;
 
+        // Show a leave only to the manager(s) of the site for which it was applied.
+        // Leaves without a site_id (NULL or 0) fall back to the employee's assigned sites.
         $query = EmployeeLeaveMaster::query()
             ->join('employee_master', 'employee_master.employee_id', '=', 'employee_leave_master.employee_id')
-            ->join('site_assign_employees', function ($join) use ($siteId) {
-                $join->on('site_assign_employees.site_emp_id', '=', 'employee_leave_master.employee_id')
-                    ->where('site_assign_employees.site_id', '=', $siteId);
+            ->where(function ($q) use ($siteIds) {
+                $q->whereIn('employee_leave_master.site_id', $siteIds)
+                    ->orWhere(function ($old) use ($siteIds) {
+                        $old->where(function ($noSite) {
+                                $noSite->whereNull('employee_leave_master.site_id')
+                                    ->orWhere('employee_leave_master.site_id', 0);
+                            })
+                            ->whereExists(function ($sub) use ($siteIds) {
+                                $sub->select(DB::raw(1))
+                                    ->from('site_assign_employees')
+                                    ->whereColumn('site_assign_employees.site_emp_id', 'employee_leave_master.employee_id')
+                                    ->whereIn('site_assign_employees.site_id', $siteIds)
+                                    ->where('site_assign_employees.iStatus', 1)
+                                    ->where('site_assign_employees.isDelete', 0);
+                            });
+                    });
             })
             ->where('employee_leave_master.employee_id', '!=', $loginEmployeeId)
             ->where('employee_leave_master.iStatus', 1)
@@ -79,8 +91,7 @@ class EmployeeLeaveManagerController extends Controller
                 'employee_leave_master.emp_leave_id',
                 'employee_leave_master.employee_id',
                 'employee_master.employee_name',
-                'site_assign_employees.site_id',
-                'site_assign_employees.is_site_manager',
+                'employee_leave_master.site_id',
                 'employee_leave_master.leave_date',
                 'employee_leave_master.leave_type',
                 'employee_leave_master.comment',
@@ -89,8 +100,7 @@ class EmployeeLeaveManagerController extends Controller
                 'employee_leave_master.approved_by',
                 'employee_leave_master.created_at',
                 'employee_leave_master.updated_at'
-            )
-            ->distinct();
+            );
 
         if ($request->filled('status')) {
             $query->where('employee_leave_master.status', $request->status);
@@ -106,13 +116,26 @@ class EmployeeLeaveManagerController extends Controller
 
         $rows = $query->orderBy('employee_leave_master.emp_leave_id', 'desc')->get();
 
-        $data = $rows->map(function ($row) {
+        // Employee's assignments on this manager's sites
+        $assignments = DB::table('site_assign_employees')
+            ->whereIn('site_emp_id', $rows->pluck('employee_id')->unique()->values()->all())
+            ->whereIn('site_id', $siteIds)
+            ->where('iStatus', 1)
+            ->where('isDelete', 0)
+            ->orderBy('assign_id')
+            ->get(['site_emp_id', 'site_id', 'is_site_manager'])
+            ->groupBy('site_emp_id');
+
+        $data = $rows->map(function ($row) use ($assignments) {
+            $employeeSites = $assignments->get($row->employee_id, collect());
+            $assign = $employeeSites->firstWhere('site_id', $row->site_id) ?? $employeeSites->first();
+
             return [
                 'emp_leave_id'     => $row->emp_leave_id,
                 'employee_id'      => $row->employee_id,
                 'employee_name'    => $row->employee_name,
-                'site_id'          => $row->site_id,
-                'is_site_manager'  => (int) $row->is_site_manager,
+                'site_id'          => $row->site_id ?: ($assign->site_id ?? null),
+                'is_site_manager'  => (int) ($assign->is_site_manager ?? 0),
                 'leave_date'       => $this->formatDate($row->leave_date),
                 'leave_type'       => $row->leave_type,
                 'comment'          => $row->comment,
@@ -131,7 +154,8 @@ class EmployeeLeaveManagerController extends Controller
             'manager' => [
                 'employee_id'      => $loginEmployeeId,
                 'employee_name'    => $manager->employee_name ?? '',
-                'site_id'          => $siteId,
+                'site_id'          => $siteIds[0],
+                'site_ids'         => $siteIds,
                 'is_site_manager'  => 1,
             ],
             'count' => $data->count(),
@@ -162,19 +186,14 @@ class EmployeeLeaveManagerController extends Controller
 
         $loginEmployeeId = auth()->user()->employee_id ?? auth()->id();
 
-        $managerAssign = DB::table('site_assign_employees')
-            ->where('site_emp_id', $loginEmployeeId)
-            ->where('is_site_manager', 1)
-            ->first();
+        $siteIds = $this->managerSiteIds((int) $loginEmployeeId);
 
-        if (!$managerAssign) {
+        if (empty($siteIds)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Only site manager can approve or reject leave',
             ], 403);
         }
-
-        $siteId = $managerAssign->site_id;
 
         $leave = EmployeeLeaveMaster::where('emp_leave_id', $request->emp_leave_id)
             ->where('iStatus', 1)
@@ -188,15 +207,22 @@ class EmployeeLeaveManagerController extends Controller
             ], 404);
         }
 
-        $leaveEmployeeAssign = DB::table('site_assign_employees')
-            ->where('site_emp_id', $leave->employee_id)
-            ->where('site_id', $siteId)
-            ->first();
+        // Only the manager of the site for which the leave was applied can take action
+        if (!empty($leave->site_id)) {
+            $canManage = in_array((int) $leave->site_id, $siteIds, true);
+        } else {
+            $canManage = DB::table('site_assign_employees')
+                ->where('site_emp_id', $leave->employee_id)
+                ->whereIn('site_id', $siteIds)
+                ->where('iStatus', 1)
+                ->where('isDelete', 0)
+                ->exists();
+        }
 
-        if (!$leaveEmployeeAssign) {
+        if (!$canManage) {
             return response()->json([
                 'success' => false,
-                'message' => 'You can only approve or reject leave for employees of your assigned site',
+                'message' => 'You can only approve or reject leave of your assigned site',
             ], 403);
         }
 
@@ -216,14 +242,30 @@ class EmployeeLeaveManagerController extends Controller
             ], 409);
         }
 
-        $leave->status = $request->status;
-        $leave->approved_by = $loginEmployeeId;
+        $updates = [
+            'status'      => $request->status,
+            'approved_by' => $loginEmployeeId,
+        ];
 
         if ($request->filled('reason')) {
-            $leave->reason = $request->reason;
+            $updates['reason'] = $request->reason;
         }
 
-        $leave->save();
+        // Update only if still pending, so two managers cannot process the same leave together
+        $updated = EmployeeLeaveMaster::where('emp_leave_id', $leave->emp_leave_id)
+            ->where(function ($q) {
+                $q->whereNull('status')->orWhereNotIn('status', ['accepted', 'reject']);
+            })
+            ->update($updates);
+
+        $leave->refresh();
+
+        if (!$updated) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This leave is already ' . $leave->status,
+            ], 409);
+        }
 
         if ($leave->status === 'accepted') {
             $ledgerService->debitApprovedLeave($leave, (int) $loginEmployeeId);
@@ -272,5 +314,23 @@ class EmployeeLeaveManagerController extends Controller
                 'updated_at'   => $this->formatDateTime($leave->updated_at),
             ],
         ]);
+    }
+
+    /**
+     * All active site ids where the given employee is site manager
+     */
+    private function managerSiteIds(int $managerId): array
+    {
+        return DB::table('site_assign_employees')
+            ->where('site_emp_id', $managerId)
+            ->where('is_site_manager', 1)
+            ->where('iStatus', 1)
+            ->where('isDelete', 0)
+            ->orderBy('assign_id')
+            ->pluck('site_id')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
     }
 }
